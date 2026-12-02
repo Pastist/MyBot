@@ -1,44 +1,58 @@
 @startuml c4-component
 !include <C4/C4_Component>
 
-title Component diagram — Telegram Echo Bot (SimplesBot)
+title Component diagram — Telegram Utility Bot (SimplesBot)
 
 Container_Boundary(app, "Node.js application (index.mjs, порт 3002)") {
-  Component(entry, "index.mjs", "Entry point", "Запускает HTTP-сервер\nудаляет webhook\nвыполняет long polling")
-  Component(httpApp, "telegramHttpApp", "presentation/telegramHttpApp.mjs", "Корневой Hono app:\nroute('/telegram') и notFound()")
-  Component(webhookRouter, "telegramWebhookRouter", "presentation/telegramWebhookRouter.mjs", "POST /webhook\nпроверка X-Telegram-Bot-Api-Secret-Token")
-  Component(pollingServer, "telegramPollingServer", "presentation/telegramPollingServer.mjs", "offset, setInterval 5 c\nделегирование в use case")
-  Component(useCase, "echoMessageUseCase", "application/echoMessageUseCase.mjs", "Эхо-ответ с задержкой 5 c")
-  Component(apiClient, "telegramApiClient", "adapters/telegramApiClient.mjs", "setWebhook, getUpdates, sendMessage")
+  Component(entry, "index.mjs", "Entry point", "Запускает HTTP-сервер\nи регистрирует webhook")
+  Component(httpApp, "telegramHttpApp", "presentation/telegram-http-app.mjs", "Корневой Hono app:\nroute('/telegram') и notFound()")
+  Component(webhookRouter, "telegramWebhookRouter", "presentation/telegram-webhook-router.mjs", "POST /webhook\nпроверка секрета, разбор команды,\nожидание аргумента и диспетчеризация")
+  Component(startHandler, "handleStart", "presentation/hendlers/start-handler.mjs", "Текст приветствия\nи списка команд")
+  Component(weatherHandler, "handleWeather", "presentation/hendlers/weather-handler.mjs", "Текст ответа /weather\nи сообщения об ошибках")
+  Component(convertHandler, "handleConvert", "presentation/hendlers/convert-handler.mjs", "Текст ответа /convert\nи сообщения об ошибках")
+  Component(echoUseCase, "echoMessageUseCase", "application/echo-message-use-case.mjs", "Эхо-ответ с задержкой 5 c")
+  Component(weatherUseCase, "weatherUseCase", "application/weather-use-case.mjs", "Валидация города,\nвызов адаптера погоды")
+  Component(convertUseCase, "convertUseCase", "application/convert-use-case.mjs", "Валидация суммы и валюты,\nрасчёт перевода в USD")
+  Component(sendUseCase, "sendMessageUseCase", "application/send-message-use-case.mjs", "Отправка сообщения\nчерез telegramApiClient")
+  Component(telegramClient, "telegramApiClient", "adapters/telegram-api-client.mjs", "setWebhook, setMyCommands,\nsendMessage, getUpdates")
+  Component(weatherClient, "weatherApiClient", "adapters/weather-api-client.mjs", "Геокодинг и текущая погода Open-Meteo:\nresponse.ok и коды ошибок")
+  Component(cbrClient, "cbrApiClient", "adapters/cbr-api-client.mjs", "central-bank-russia + preflight:\nкурсы ЦБ РФ, response.ok, таймаут")
   Component(config, "token.mjs", "Конфигурация (корень репозитория)", "TELEGRAM_TOKEN, WEBHOOK_SECRET")
 }
 
 Component_Ext(hono, "Hono", "Библиотека", "Роутинг и notFound")
 Component_Ext(nodeServer, "@hono/node-server", "Библиотека", "serve() поверх node:http")
 Component_Ext(botApi, "Telegram Bot API", "Внешняя система", "api.telegram.org")
+Component_Ext(openMeteo, "Open-Meteo", "Внешняя система", "geocoding-api.open-meteo.com,\napi.open-meteo.com")
+Component_Ext(cbrApi, "ЦБ РФ", "Внешняя система", "www.cbr.ru")
+Component_Ext(cbrLib, "central-bank-russia", "Библиотека", "Декодирование CP1251\nи курсы ЦБ РФ")
 
 Rel(entry, nodeServer, "serve(fetch, port=3002)", "HTTP")
 Rel(entry, httpApp, "fetch-обработчик", "import")
-Rel(entry, botApi, "deleteWebhook, getUpdates", "HTTPS / JSON (напрямую fetch)")
-Rel(entry, useCase, "execute(update.message)", "import")
+Rel(entry, telegramClient, "setWebhook(webhookUrl),\nsetMyCommands(BOT_COMMANDS)", "import")
 Rel(httpApp, hono, "new Hono(), route(), notFound()")
 Rel(httpApp, webhookRouter, "route('/telegram', ...)")
-Rel(webhookRouter, useCase, "execute({ chatId, text })")
-Rel(webhookRouter, config, "WEBHOOK_SECRET")
-Rel(pollingServer, apiClient, "getUpdates(offset)")
-Rel(pollingServer, useCase, "execute({ chatId, text })")
-Rel(useCase, apiClient, "sendMessage(chatId, text)")
-Rel(apiClient, config, "TELEGRAM_TOKEN, WEBHOOK_SECRET")
-Rel(apiClient, botApi, "HTTPS / JSON")
+Rel(webhookRouter, startHandler, "handleStart()")
+Rel(webhookRouter, weatherHandler, "handleWeather(args)")
+Rel(webhookRouter, convertHandler, "handleConvert(args)")
+Rel(webhookRouter, echoUseCase, "execute({ chatId, text })")
+Rel(webhookRouter, sendUseCase, "execute({ chatId, text })")
+Rel(sendUseCase, telegramClient, "sendMessage(chatId, text)")
+Rel(webhookRouter, config, "WEBHOOK_SECRET", "import")
+Rel(weatherHandler, weatherUseCase, "getWeather(city)")
+Rel(convertHandler, convertUseCase, "convert({ amount, currency })")
+Rel(echoUseCase, telegramClient, "sendMessage(chatId, text)")
+Rel(weatherUseCase, weatherClient, "getCurrentWeather(city)")
+Rel(convertUseCase, cbrClient, "getRates()")
+Rel(telegramClient, config, "TELEGRAM_TOKEN, WEBHOOK_SECRET", "import")
+Rel(telegramClient, botApi, "HTTPS / JSON")
+Rel(weatherClient, openMeteo, "HTTPS / JSON")
+Rel(cbrClient, cbrApi, "HTTPS / XML")
+Rel(cbrClient, cbrLib, "CBR / getCurrencies()")
 
-note right of pollingServer
-  Файл есть, но index.mjs его не запускает:
-  polling сейчас реализован inline в index.mjs.
-end note
-
-note bottom of entry
-  deleteWebhook и getUpdates вызываются напрямую
-  через fetch, минуя telegramApiClient.
+note right of weatherClient
+  Адаптеры не формируют текст для пользователя:
+  они возвращают данные или Error с полем code.
 end note
 
 SHOW_LEGEND()

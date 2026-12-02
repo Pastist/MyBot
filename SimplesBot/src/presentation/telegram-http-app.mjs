@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { telegramWebhookRouter } from "./telegramWebhookRouter.mjs";
+import { telegramWebhookRouter } from "./telegram-webhook-router.mjs";
 
 export const HttpApp = new Hono();
 

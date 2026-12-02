@@ -1,24 +1,23 @@
 # Architecture guidelines
 
-These guidelines apply to `07-hono-simple-backend` and its future development. It is intentionally a small three-layer architecture, not Clean Architecture.
+These guidelines apply to SimplesBot and its future development. It is intentionally a small three-layer architecture, not Clean Architecture.
 
 ## Layers
 
-Keep the three architectural objects in their respective files:
+- `presentation/` — Hono app (`telegram-http-app.mjs`), webhook router (`telegram-webhook-router.mjs`), command handlers (`hendlers/*-handler.mjs`) and pending-input state (`pending-commands.mjs`).
+- `application/` — use cases: `echo-message-use-case.mjs`, `weather-use-case.mjs`, `convert-use-case.mjs`, `send-message-use-case.mjs`.
+- `adapters/` — external HTTP: `telegram-api-client.mjs`, `weather-api-client.mjs`, `cbr-api-client.mjs`.
 
-- `presentation/telegramPollingServer.mjs` — `telegramPollingServer`: polling lifecycle, update offset, logging received updates, and delegation.
-- `adapters/telegramApiClient.mjs` — `telegramApiClient`: Telegram HTTP requests and Telegram response handling.
-- `application/echoMessageUseCase.mjs` — `echoMessageUseCase`: message handling and echo behavior.
+`index.mjs` is only the entry point: it starts the HTTP server and registers the webhook and the bot command menu.
 
-`index.mjs` is only the entry point; it imports and starts `telegramPollingServer`.
-
-The dependencies are concrete and direct: the polling server imports the API client and use case, and the use case imports the API client. Do not introduce dependency inversion, interfaces, dependency injection, or separate entity objects.
+Dependencies are concrete and direct: `presentation → application → adapters`. Do not introduce dependency inversion, interfaces, dependency injection, or separate entity objects.
 
 ## Implementation rules
 
-- Use object literals for the three architectural objects; do not use classes.
-- Keep each object in its corresponding layer file and export it by name.
-- Put behavior in the layer responsible for it: Telegram transport in the adapter, message behavior in the use case, and polling and process coordination in presentation.
-- Extend the existing objects for this example rather than adding architectural layers or abstractions.
+- Use object literals for architectural objects; do not use classes.
+- Keep one object per file and export it by name.
+- File names are kebab-case (`telegram-webhook-router.mjs`); object names are camelCase (`telegramWebhookRouter`).
+- Put behavior in the layer responsible for it: Telegram and external transport in adapters, scenarios and validation in use cases, parsing and user-facing texts in presentation.
+- Adapters never form user-facing text: they return data or an `Error` with a `code`.
 - Keep the `.mjs` module format and use explicit relative imports.
-- Keep polling and reply delays in the objects that currently own them: `telegramPollingServer` and `echoMessageUseCase`.
+- Keep reply delays in the object that owns them: `echoMessageUseCase`.

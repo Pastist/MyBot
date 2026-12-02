@@ -1,0 +1,52 @@
+import { TELEGRAM_TOKEN, WEBHOOK_SECRET } from "../../../token.mjs";
+
+export const telegramApiClient = {
+  baseUrl: `https://api.telegram.org/bot${TELEGRAM_TOKEN}`,
+
+
+  async getUpdates(offset) {
+    const response = await fetch(`${this.baseUrl}/getUpdates?offset=${offset}`);
+    const data = await response.json();
+    return data.result;
+  },
+
+  async sendMessage(chatId, text, options = {}) {
+    const payload = { chat_id: chatId, text };
+
+    if (options.replyMarkup) {
+      payload.reply_markup = options.replyMarkup;
+    }
+
+    const response = await fetch(`${this.baseUrl}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10000),
+    });
+
+    if (!response.ok) {
+      const body = await response.text().catch(() => "");
+      throw new Error(`sendMessage failed: ${response.status} ${body}`);
+    }
+  },  
+
+  async setMyCommands(commands) {
+    const response = await fetch(`${this.baseUrl}/setMyCommands`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ commands }),
+      signal: AbortSignal.timeout(10000),
+    });
+
+    return response.json();
+  },
+
+  async setWebhook(url) {
+    const response = await fetch(`${this.baseUrl}/setWebhook`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url, secret_token: WEBHOOK_SECRET }),
+    });
+    return response.json();
+  },
+};

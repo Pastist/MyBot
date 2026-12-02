@@ -1,32 +1,36 @@
 @startuml c4-container
 !include <C4/C4_Container>
 
-title Container diagram — Telegram Echo Bot ( SimplesBot)
+title Container diagram — Telegram Utility Bot (SimplesBot)
 
-Person(user, "Пользователь Telegram", "Пишет боту текстовые сообщения в Telegram")
+Person(user, "Пользователь Telegram", "Пишет боту текстовые команды в Telegram")
 
-System_Boundary(bot, "Telegram Echo Bot") {
+System_Boundary(bot, "Telegram Utility Bot") {
   Container(web, "HTTP API", "Node.js, Hono 4, @hono/node-server", "POST /telegram/webhook с проверкой секрета\nJSON-ответ 404 для остальных путей")
-  Container(poller, "Long-polling worker", "Node.js (callback в serve из index.mjs)", "deleteWebhook при старте\ngetUpdates с timeout=25 c\nследующий запрос через 1 c, хранение offset")
-  Container(config, "token.mjs", "ESM-модуль (вне git)", "TELEGRAM_TOKEN и WEBHOOK_SECRET")
+  Container(useCases, "Use cases", "Node.js (application/)", "echoMessageUseCase, weatherUseCase, convertUseCase:\nвалидация входа и сценарии команд")
+  Container(adapters, "Adapters", "Node.js (adapters/)", "telegramApiClient, weatherApiClient,\ncbrApiClient: HTTP и проверка response.ok")
+  Container(config, "token.mjs", "ESM-модуль (вне git)", "TELEGRAM_TOKEN, WEBHOOK_SECRET")
 }
 
 System_Ext(telegram, "Telegram Platform", "Клиенты Telegram и Bot API (api.telegram.org)")
-System_Ext(cloudpub, "CloudPub Tunnel", "Опционально: публичный HTTPS → localhost:3002 (clo run)")
+System_Ext(cloudpub, "CloudPub Tunnel", "Публичный HTTPS → localhost:3002 (clo run)")
+System_Ext(openmeteo, "Open-Meteo", "Геокодинг и текущая погода (без ключа)")
+System_Ext(cbr, "ЦБ РФ", "Официальные курсы валют (XML, без ключа)")
 
 Rel(user, telegram, "Пишет сообщения", "Telegram client")
-Rel(poller, telegram, "getUpdates, deleteWebhook", "HTTPS / JSON")
-Rel(web, telegram, "sendMessage через echoMessageUseCase", "HTTPS / JSON")
-Rel(telegram, cloudpub, "Webhook-обновления (если setWebhook вызван)", "HTTPS")
+Rel(telegram, cloudpub, "Webhook-обновления", "HTTPS")
 Rel(cloudpub, web, "POST /telegram/webhook", "HTTP :3002")
-Rel(config, web, "WEBHOOK_SECRET", "import")
-Rel(config, poller, "TELEGRAM_TOKEN", "import")
+Rel(web, useCases, "Разбор команды и вызов сценария", "import")
+Rel(useCases, adapters, "Запрос данных", "import")
+Rel(adapters, telegram, "sendMessage, setWebhook", "HTTPS / JSON")
+Rel(adapters, openmeteo, "geocoding + forecast", "HTTPS / JSON")
+Rel(adapters, cbr, "XML_daily.asp", "HTTPS / XML")
+Rel(config, adapters, "токены и ключи", "import")
 
 note right of web
-  HTTP API и polling живут в одном
+  HTTP API и webhook живут в одном
   Node.js-процессе на порту 3002.
-  Webhook и getUpdates несовместимы:
-  при активном webhook Telegram отвечает 409.
+  Webhook регистрируется при старте (setWebhook).
 end note
 
 SHOW_LEGEND()
