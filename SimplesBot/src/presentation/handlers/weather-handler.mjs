@@ -1,7 +1,10 @@
+// Хендлер /weather: формирует текст погоды и понятные сообщения об ошибках.
 import { weatherUseCase } from "../../application/weather-use-case.mjs";
 
+// Подсказка, если город не указан.
 const USAGE_HINT = "Напишите город одним сообщением, например: Гомель";
 
+// WMO-коды Open-Meteo → русские описания погоды.
 const WEATHER_CODES = {
   0: "ясно",
   1: "преимущественно ясно",
@@ -33,6 +36,7 @@ const WEATHER_CODES = {
   99: "сильная гроза с градом",
 };
 
+// Приводит время Open-Meteo ("2026-12-03T00:00") к виду "03.12.2026 00:00".
 function formatLocalTime(time) {
   const [date, clock] = String(time ?? "").replace("T", " ").split(" ");
 
@@ -44,6 +48,7 @@ function formatLocalTime(time) {
   return `${day}.${month}.${year} ${clock}`;
 }
 
+// Сопоставляет машинный код ошибки с текстом для пользователя.
 function describeError(error, city) {
   const errors = {
     CITY_REQUIRED: USAGE_HINT,
@@ -56,14 +61,17 @@ function describeError(error, city) {
 }
 
 export async function handleWeather(args) {
+  // Город может состоять из нескольких слов: "/weather Нью Йорк".
   const city = args.join(" ").trim();
 
+  // Без города сразу подсказываем формат ввода.
   if (!city) {
     return USAGE_HINT;
   }
 
   try {
     const { location, current } = await weatherUseCase.getWeather(city);
+    // Неизвестный код оставляем без описания, чтобы не показывать мусор.
     const condition = WEATHER_CODES[current.weatherCode] ?? "";
 
     return [
@@ -72,6 +80,7 @@ export async function handleWeather(args) {
       `Данные на ${formatLocalTime(current.time)} (местное время).`,
     ].join("\n");
   } catch (error) {
+    // Логируем причину, пользователю отдаём понятный текст.
     console.error("weather command failed:", error.code ?? "unknown", error.message);
     return describeError(error, city);
   }

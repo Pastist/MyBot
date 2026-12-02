@@ -4,7 +4,7 @@ These guidelines apply to SimplesBot and its future development. It is intention
 
 ## Layers
 
-- `presentation/` — Hono app (`telegram-http-app.mjs`), webhook router (`telegram-webhook-router.mjs`), command handlers (`hendlers/*-handler.mjs`) and pending-input state (`pending-commands.mjs`).
+- `presentation/` — Hono app (`telegram-http-app.mjs`), webhook router (`telegram-webhook-router.mjs`), command handlers (`handlers/*-handler.mjs`) and pending-input state (`pending-commands.mjs`).
 - `application/` — use cases: `echo-message-use-case.mjs`, `weather-use-case.mjs`, `convert-use-case.mjs`, `send-message-use-case.mjs`.
 - `adapters/` — external HTTP: `telegram-api-client.mjs`, `weather-api-client.mjs`, `cbr-api-client.mjs`.
 
