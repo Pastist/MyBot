@@ -1,3 +1,4 @@
+// Use case отправки: обёртка, чтобы presentation не зависел от адаптера напрямую.
 import { telegramApiClient } from "../adapters/telegram-api-client.mjs";
 
 export const sendMessageUseCase = {
@@ -5,3 +6,4 @@ export const sendMessageUseCase = {
     return telegramApiClient.sendMessage(chatId, text);
   },
 };
+

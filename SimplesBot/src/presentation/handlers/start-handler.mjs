@@ -1,3 +1,4 @@
+// Хендлер /start: возвращает статический текст приветствия и списка команд.
 export function handleStart() {
   return [
     'Привет! Я умею показывать список команд',
@@ -5,4 +6,5 @@ export function handleStart() {
     '/convert конвертировать валюту',
   ].join('\n');
 }
+
 

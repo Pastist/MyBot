@@ -17,9 +17,9 @@
   - `presentation/telegram-http-app.mjs` — корневой Hono app: `route('/telegram', telegramWebhookRouter)` + `notFound()`;
   - `presentation/telegram-webhook-router.mjs` — `POST /telegram/webhook`, проверка `X-Telegram-Bot-Api-Secret-Token`, разбор команды и диспетчеризация;
   - `presentation/pending-commands.mjs` — состояние «команда ждёт аргумент» (per-chat, TTL);
-  - `presentation/hendlers/start-handler.mjs` — приветствие и список команд;
-  - `presentation/hendlers/weather-handler.mjs` — текст ответа `/weather` и сообщения об ошибках;
-  - `presentation/hendlers/convert-handler.mjs` — текст ответа `/convert` и сообщения об ошибках.
+  - `presentation/handlers/start-handler.mjs` — приветствие и список команд;
+  - `presentation/handlers/weather-handler.mjs` — текст ответа `/weather` и сообщения об ошибках;
+  - `presentation/handlers/convert-handler.mjs` — текст ответа `/convert` и сообщения об ошибках.
 - **Application**
   - `application/echo-message-use-case.mjs` — эхо-ответ с задержкой 5 секунд;
   - `application/weather-use-case.mjs` — валидация города и вызов адаптера погоды;
