@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "scripts": {
+    "start": "npm --prefix SimplesBot start",
+    "tunnel": "npm --prefix SimplesBot run tunnel"
+  }
+}
