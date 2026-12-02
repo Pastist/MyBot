@@ -29,3 +29,4 @@ serve({ fetch: HttpApp.fetch, port: PORT }, async (info) => {
     console.error("setMyCommands failed:", error.message);
   }
 });
+
